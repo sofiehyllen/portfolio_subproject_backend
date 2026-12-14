@@ -120,15 +120,11 @@ export interface Actor {
 }
 
 /**
- * A movie that shares genres with another title.
- * @property tconst          - Id of the movie.
- * @property primaryTitle    - Name of the movie.
+ * A movie that shares genres with another title: the {@link Title} fields plus the match.
  * @property similarityScore - Score from `similar_movies()`; higher means more shared genres.
  * @property commonGenres    - The shared genre names.
  */
-export interface SimilarMovie {
-  tconst:           string;
-  primaryTitle:     string;
+export interface SimilarMovie extends Title {
   similarityScore:  number;
   commonGenres:     string[];
 }
@@ -364,12 +360,14 @@ export async function similar(
   // Sorted again here: the order of a function's rows is only certain with ORDER BY.
   // tconst settles ties between movies of the same name, so paging stays stable.
   const { rows } = await pool.query<SimilarMovie>(
-    `SELECT tconst,
-            movie_title                          AS "primaryTitle",
-            similarity_score::int                AS "similarityScore",
-            string_to_array(common_genres, ', ') AS "commonGenres"
-     FROM similar_movies($1)
-     ORDER BY similarity_score DESC, movie_title, tconst
+    `SELECT t.*,
+            s.similarity_score::int                AS "similarityScore",
+            string_to_array(s.common_genres, ', ') AS "commonGenres"
+     FROM similar_movies($1) s
+     JOIN (${SELECT}) AS t ON t.tconst = s.tconst
+    ORDER BY s.similarity_score DESC,
+        (t.rating ->> 'votes')::int DESC NULLS LAST,
+        t.tconst
      LIMIT $2 OFFSET $3`,
     [tconst, limit, offset]);
   return { total, items: rows };

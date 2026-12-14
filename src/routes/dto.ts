@@ -191,28 +191,18 @@ export function toActorDto(actor: Actor): ActorDto {
 }
 
 /**
- * A similar movie as sent to clients.
- * @property url             - URL of the movie.
- * @property primaryTitle    - Name of the movie.
+ * A similar movie as sent to clients: the {@link TitleDto} fields plus the match.
  * @property similarityScore - Higher means more shared genres.
  * @property commonGenres    - The shared genre names.
  */
-export interface SimilarMovieDto {
-  url:             string;
-  primaryTitle:    string;
+export interface SimilarMovieDto extends TitleDto {
   similarityScore: number;
   commonGenres:    string[];
 }
 
-/**
- * Maps a similar-movie row to the shape sent to clients.
- * @param movie - The similar-movie row.
- * @returns The movie with its URL.
- */
 export function toSimilarMovieDto(movie: SimilarMovie): SimilarMovieDto {
   return {
-    url:             uri.title(movie.tconst),
-    primaryTitle:    movie.primaryTitle,
+    ...toTitleDto(movie),
     similarityScore: movie.similarityScore,
     commonGenres:    movie.commonGenres,
   };
