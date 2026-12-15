@@ -334,6 +334,28 @@ router.get('/:uconst/bookmarks/titles', async (req, res, next) => {
 });
 
 /**
+ * GET /api/users/{uconst}/bookmarks/titles/{tconst}
+ *
+ * The user's bookmark of one title, e.g. so a client can show whether a title is bookmarked.
+ * Own account only: `401` without a valid token; `400`/`403`/`404` from the `uconst` param handler.
+ *
+ * @returns `200` with a `UserBookmarkTitleDto`.
+ * @throws  `400 Bad Request` — invalid `tconst`.
+ * @throws  `404 Not Found`   — the user has not bookmarked the title.
+ */
+router.get('/:uconst/bookmarks/titles/:tconst', async (req, res, next) => {
+  try {
+    const uconst: number = res.locals.uconst;
+    const item = await bookmark.getTitle(uconst, res.locals.tconst);
+    if (!item) throw new NotFound('Bookmarked title not found');
+
+    res.json(toUserBookmarkTitleDto(uconst, item));
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
  * PUT /api/users/{uconst}/bookmarks/titles/{tconst}
  *
  * Bookmarks a title.
@@ -404,6 +426,28 @@ router.get('/:uconst/bookmarks/persons', async (req, res, next) => {
 
   } catch (err) {
     next(err)
+  }
+});
+
+/**
+ * GET /api/users/{uconst}/bookmarks/persons/{nconst}
+ *
+ * The user's bookmark of one person, e.g. so a client can show whether a person is bookmarked.
+ * Own account only: `401` without a valid token; `400`/`403`/`404` from the `uconst` param handler.
+ *
+ * @returns `200` with a `UserBookmarkPersonDto`.
+ * @throws  `400 Bad Request` — invalid `nconst`.
+ * @throws  `404 Not Found`   — the user has not bookmarked the person.
+ */
+router.get('/:uconst/bookmarks/persons/:nconst', async (req, res, next) => {
+  try {
+    const uconst: number = res.locals.uconst;
+    const item = await bookmark.getPerson(uconst, res.locals.nconst);
+    if (!item) throw new NotFound('Bookmarked person not found');
+
+    res.json(toUserBookmarkPersonDto(uconst, item));
+  } catch (err) {
+    next(err);
   }
 });
 

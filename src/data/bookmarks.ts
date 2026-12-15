@@ -92,6 +92,25 @@ export async function listTitles(uconst: number, limit: number, offset: number):
 }
 
 /**
+ * Gets one of the user's title bookmarks with `get_title_bookmarks()`
+ *
+ * @param uconst    - ID of the user
+ * @param tconst    - ID of the title
+ * @returns           the bookmark, or `undefined` when the user has not bookmarked the title
+ */
+export async function getTitle(uconst: number, tconst: string): Promise<BookmarkTitle | undefined> {
+  const { rows } = await pool.query<BookmarkTitle>(
+    `SELECT tconst,
+            title_name AS "title",
+            created_at AS "createdAt"
+    FROM get_title_bookmarks($1)
+    WHERE tconst = $2`,
+    [uconst, tconst]
+  );
+  return rows[0];
+}
+
+/**
  * Create title bookmark with `add_title_bookmark()`
  * 
  * @param uconst    - ID of the user
@@ -135,6 +154,25 @@ export async function listPersons(uconst: number, limit: number, offset: number)
     [uconst, limit, offset]
   );
   return rows;
+}
+
+/**
+ * Gets one of the user's person bookmarks with `get_person_bookmarks()`
+ *
+ * @param uconst      - ID of the user
+ * @param nconst      - ID of the person
+ * @returns             the bookmark, or `undefined` when the user has not bookmarked the person
+ */
+export async function getPerson(uconst: number, nconst: string): Promise<BookmarkPerson | undefined> {
+  const { rows } = await pool.query<BookmarkPerson>(
+    `SELECT nconst,
+            person_name AS "person",
+            created_at AS "createdAt"
+    FROM get_person_bookmarks($1)
+    WHERE nconst = $2`,
+    [uconst, nconst]
+  );
+  return rows[0];
 }
 
 /**
