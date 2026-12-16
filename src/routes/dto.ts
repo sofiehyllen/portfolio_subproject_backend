@@ -247,7 +247,7 @@ export function toPersonDto(item: Person): PersonDto {
  */
 export interface PersonDetailDto extends PersonDto {
   roles:    string[];
-  knownFor: { url: string; primaryTitle: string }[];
+  knownFor: TitleDto[];
 }
 
 /**
@@ -259,10 +259,7 @@ export function toPersonDetailDto(item: PersonDetail): PersonDetailDto {
   return {
     ...toPersonDto(item),
     roles:    item.roles,
-    knownFor: item.knownFor.map(i => ({
-      url:          uri.title(i.tconst),
-      primaryTitle: i.primaryTitle,
-    })),
+    knownFor: item.knownFor.map(toTitleDto),
   };
 }
 

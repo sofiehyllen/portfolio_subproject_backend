@@ -489,3 +489,18 @@ export async function searchStructured(
   const total = rows.length > 0 ? rows[0].total : 0;
   return { items: rows.map(({ total: _, ...title }) => title), total };
 }
+
+/**
+ * Gets the titles a person is known for, alphabetical.
+ * @param nconst - ID of the person
+ * @returns        the known-for titles; empty when there are none
+ */
+export async function listKnownFor(nconst: string): Promise<Title[]> {
+  const { rows } = await pool.query<Title>(
+    `${SELECT}
+     JOIN person_known_for pkf ON pkf.tconst = t.tconst
+     WHERE pkf.nconst = $1
+     ORDER BY t.primary_title, t.tconst`,
+    [nconst]);
+  return rows;
+}

@@ -27,6 +27,7 @@
  */
 import { pool } from '../db.js';
 import { orderBy, Sort } from './sorting.js';
+import * as titles from "./titles.js";
 
 /**
  * A person as listed
@@ -64,7 +65,7 @@ export interface KnownFor {
  */
 export interface PersonDetail extends Person {
   roles:    string[];
-  knownFor: KnownFor[];
+  knownFor: titles.Title[];
 }
 
 /**
@@ -213,25 +214,20 @@ Promise<{ items: Person[]; total: number }> {
  * @returns               the person or `undefined` when no such person exists
  */
 export async function get(nconst: string): Promise<PersonDetail | undefined> {
-  const { rows } = await pool.query<PersonDetail>(
-    `SELECT ${PERSON_COLUMNS},
-      ARRAY(SELECT DISTINCT tp.category
-            FROM title_persons tp
-            WHERE tp.nconst = p.nconst
-            ORDER BY tp.category) AS roles,
-      COALESCE(
-        (SELECT json_agg(
-          json_build_object('tconst', t.tconst,
-                            'primaryTitle', t.primary_title)
-                            ORDER BY t.primary_title, t.tconst)
-        FROM person_known_for pkf
-        JOIN titles t ON t.tconst = pkf.tconst
-        WHERE pkf.nconst = p.nconst),
-        '[]') AS "knownFor"
-      FROM persons p
-      WHERE p.nconst = $1`,
-    [nconst]);
-  return rows[0];
+  const [person, knownFor] = await Promise.all([
+    pool.query<Omit<PersonDetail, 'knownFor'>>(
+      `SELECT ${PERSON_COLUMNS},
+         ARRAY(SELECT DISTINCT tp.category
+               FROM title_persons tp
+               WHERE tp.nconst = p.nconst
+               ORDER BY tp.category) AS roles
+       FROM persons p
+       WHERE p.nconst = $1`,
+      [nconst]),
+    titles.listKnownFor(nconst),
+  ]);
+  const row = person.rows[0];
+  return row && { ...row, knownFor };
 }
 
 
